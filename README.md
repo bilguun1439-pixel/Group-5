@@ -9,8 +9,7 @@ coins. You start each maze with a fixed number of coins, so you have to plan a
 route you can afford. Under the hood the maze is a weighted graph. Doors are edge
 weights, and the solver in Deliverable 3 will search it for the cheapest path to the exit.
 
-**Video walkthrough:** _link to be added_
-
+**Video walkthrough:** (https://uwoca-my.sharepoint.com/:v:/r/personal/bpurevja_uwo_ca/Documents/Video%20Walkthrough.mov?d=w3bb8ebbea527431594a8d4c69496679f&csf=1&web=1&nav=eyJyZWZlcnJhbEluZm8iOnsicmVmZXJyYWxBcHAiOiJPbmVEcml2ZUZvckJ1c2luZXNzIiwicmVmZXJyYWxBcHBQbGF0Zm9ybSI6IldlYiIsInJlZmVycmFsTW9kZSI6InZpZXciLCJyZWZlcnJhbFZpZXciOiJNeUZpbGVzTGlua0NvcHkifX0&e=ectPM9)
 ## Requirements status
 
 | Requirement | Status |
