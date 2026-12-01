@@ -73,11 +73,11 @@ TEST_F(GameSessionTest, PaidDoorChargesOnceAndReachingExitWins) {
     GameSession session(makeMaze(3), clock);
     session.start();
     session.move(Direction::Right);
-    EXPECT_EQ(session.move(Direction::Right), MoveResult::Moved); // through the door
+    EXPECT_EQ(session.move(Direction::Right), MoveResult::Moved); // onto the door
     EXPECT_EQ(session.getCoins(), 0);
-    session.move(Direction::Left);
-    EXPECT_EQ(session.move(Direction::Right), MoveResult::Moved); // already open: free
-    EXPECT_EQ(session.getCoins(), 0);
+    session.move(Direction::Right);                               // past it
+    session.move(Direction::Left);                                // back onto it
+    EXPECT_EQ(session.getCoins(), 0); // already open: free
     session.move(Direction::Right);
     session.move(Direction::Right);
     EXPECT_EQ(session.getStatus(), GameStatus::Won);
@@ -152,4 +152,48 @@ TEST_F(GameSessionTest, RemovedObserverIsNotNotified) {
     session.removeObserver(observer);
     EXPECT_CALL(observer, onStatusChanged(_)).Times(0);
     session.start();
+}
+
+TEST_F(GameSessionTest, WalkingBackThroughAPaidDoorRefundsItsCost) {
+    GameSession session(makeMaze(3), clock);
+    session.start();
+    session.move(Direction::Right);
+    session.move(Direction::Right); // open the door: 3 -> 0
+    session.move(Direction::Right); // through it
+    EXPECT_EQ(session.getCoins(), 0);
+
+    session.move(Direction::Left);  // back onto the open door: free
+    EXPECT_EQ(session.getCoins(), 0);
+    EXPECT_EQ(session.move(Direction::Left), MoveResult::Moved); // back out
+    EXPECT_EQ(session.getCoins(), 3);
+    EXPECT_FALSE(session.getMaze().doorAt({0, 2})->isOpen());
+
+    session.move(Direction::Right); // the door must be paid for again
+    EXPECT_EQ(session.getCoins(), 0);
+}
+
+TEST_F(GameSessionTest, ObserversHearAboutARefund) {
+    GameSession session(makeMaze(3), clock);
+    NiceMock<MockObserver> observer;
+    session.addObserver(observer);
+    session.start();
+    session.move(Direction::Right);
+    session.move(Direction::Right);
+
+    EXPECT_CALL(observer, onCoinsChanged(3)).Times(1);
+    session.move(Direction::Left);
+}
+
+TEST_F(GameSessionTest, WalkingBackThroughARewardDoorReturnsTheReward) {
+    GameSession session(makeMaze(3), clock);
+    session.start();
+    session.move(Direction::Right);
+    session.move(Direction::Right); // paid door: 3 -> 0
+    EXPECT_EQ(session.move(Direction::Down), MoveResult::Moved); // reward door: +2
+    EXPECT_EQ(session.getCoins(), 2);
+
+    EXPECT_EQ(session.move(Direction::Up), MoveResult::Moved); // back where it was opened from
+    EXPECT_EQ(session.getCoins(), 0);
+    EXPECT_FALSE(session.getMaze().doorAt({1, 2})->isOpen());
+    EXPECT_TRUE(session.getMaze().doorAt({0, 2})->isOpen()); // not left by its entry side
 }

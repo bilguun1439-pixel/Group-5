@@ -14,7 +14,7 @@ bool Door::isOpen() const {
     return open;
 }
 
-bool Door::tryPass(Wallet& wallet) {
+bool Door::tryPass(Wallet& wallet, Position from) {
     if (open) {
         return true;
     }
@@ -22,6 +22,23 @@ bool Door::tryPass(Wallet& wallet) {
         return false;
     }
     open = true;
+    openedFrom = from;
+    return true;
+}
+
+bool Door::isBacktrack(Position to) const {
+    return open && to == openedFrom;
+}
+
+Position Door::getOpenedFrom() const {
+    return openedFrom;
+}
+
+bool Door::tryClose(Wallet& wallet) {
+    if (!open || !undoOpening(wallet)) {
+        return false;
+    }
+    open = false;
     return true;
 }
 
@@ -43,6 +60,11 @@ bool PaidDoor::applyOpening(Wallet& wallet) {
     return wallet.debit(cost);
 }
 
+bool PaidDoor::undoOpening(Wallet& wallet) {
+    wallet.credit(cost);
+    return true;
+}
+
 RewardDoor::RewardDoor(Position position, int reward) : Door(position), reward(reward) {
     if (reward <= 0) {
         throw std::invalid_argument("A reward door must give at least one coin");
@@ -60,4 +82,8 @@ int RewardDoor::getCoinChange() const {
 bool RewardDoor::applyOpening(Wallet& wallet) {
     wallet.credit(reward);
     return true;
+}
+
+bool RewardDoor::undoOpening(Wallet& wallet) {
+    return wallet.debit(reward);
 }

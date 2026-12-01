@@ -5,6 +5,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include <utility>
 
 #include "GameSession.h"
 #include "MazeBoard.h"
@@ -21,9 +22,12 @@ GameView::GameView(QWidget* parent)
       coinsLabel(new QLabel(this)),
       timeLabel(new QLabel(this)),
       messageLabel(new QLabel(this)),
+      pathButton(new QPushButton(tr("Show path to exit"), this)),
       menuButton(new QPushButton(tr("Back to maze list"), this)) {
     setFocusPolicy(Qt::StrongFocus);
-    menuButton->setFocusPolicy(Qt::NoFocus); // keep arrow keys on the board
+    pathButton->setCheckable(true);
+    pathButton->setFocusPolicy(Qt::NoFocus); // keep arrow keys on the board
+    menuButton->setFocusPolicy(Qt::NoFocus);
 
     QFont hudFont = font();
     hudFont.setPointSize(hudFont.pointSize() + 3);
@@ -45,13 +49,21 @@ GameView::GameView(QWidget* parent)
     layout->addLayout(hud);
     layout->addWidget(board, 1);
     layout->addWidget(messageLabel);
-    layout->addWidget(menuButton, 0, Qt::AlignRight);
+    auto* buttons = new QHBoxLayout;
+    buttons->addWidget(pathButton);
+    buttons->addStretch();
+    buttons->addWidget(menuButton);
+    layout->addLayout(buttons);
 
     tickTimer.setInterval(kTickIntervalMs);
     connect(&tickTimer, &QTimer::timeout, this, [this] {
         if (session != nullptr) {
             session->tick();
         }
+    });
+    connect(pathButton, &QPushButton::toggled, this, [this](bool on) {
+        pathButton->setText(on ? tr("Hide path") : tr("Show path to exit"));
+        refreshPath();
     });
     connect(menuButton, &QPushButton::clicked, this, &GameView::backToMenuRequested);
 }
@@ -65,6 +77,8 @@ void GameView::attach(GameSession& newSession) {
     session = &newSession;
     session->addObserver(*this);
     board->setSession(session);
+    pathButton->setChecked(false);
+    pathButton->setEnabled(true);
 
     titleLabel->setText(QString::fromStdString(session->getMaze().getName()));
     messageLabel->setText(tr("Use the arrow keys to reach the exit."));
@@ -93,20 +107,31 @@ void GameView::keyPressEvent(QKeyEvent* event) {
     switch (event->key()) {
     case Qt::Key_Up:    session->move(Direction::Up); break;
     case Qt::Key_Down:  session->move(Direction::Down); break;
-    case Qt::Key_Left:  session->move(Direction::Left); break;
-    case Qt::Key_Right: session->move(Direction::Right); break;
+    case Qt::Key_Left:
+        if (session->getStatus() == GameStatus::Running) {
+            board->setFacingLeft(true);
+        }
+        session->move(Direction::Left);
+        break;
+    case Qt::Key_Right:
+        if (session->getStatus() == GameStatus::Running) {
+            board->setFacingLeft(false);
+        }
+        session->move(Direction::Right);
+        break;
     default:            QWidget::keyPressEvent(event); break;
     }
 }
 
 void GameView::onPlayerMoved(Position /*position*/) {
     messageLabel->clear();
+    refreshPath(); // the route now starts from the new cell
     board->update();
 }
 
 void GameView::onCoinsChanged(int coins) {
     showCoins(coins);
-    board->update(); // the door that was paid for is now drawn open
+    board->update(); // a door just opened or closed
 }
 
 void GameView::onTimeChanged(int remainingSeconds) {
@@ -114,15 +139,21 @@ void GameView::onTimeChanged(int remainingSeconds) {
 }
 
 void GameView::onStatusChanged(GameStatus status) {
+    if (status == GameStatus::Won || status == GameStatus::TimedOut) {
+        pathButton->setChecked(false);
+        pathButton->setEnabled(false);
+    }
     switch (status) {
     case GameStatus::Won:
         tickTimer.stop();
         messageLabel->setText(tr("You reached the exit with %1 s to spare!")
                                   .arg(session->getRemainingSeconds()));
+        board->update(); // draw the "You win!" banner
         break;
     case GameStatus::TimedOut:
         tickTimer.stop();
         messageLabel->setText(tr("Time's up! Try again from the maze list."));
+        board->update(); // draw the "Time's up!" banner
         break;
     case GameStatus::NotStarted:
     case GameStatus::Running:
@@ -138,9 +169,26 @@ void GameView::onMoveRejected(MoveResult reason) {
     case MoveResult::NotEnoughCoins:
         messageLabel->setText(tr("Not enough coins to open that door."));
         break;
+    case MoveResult::CannotRepayReward:
+        messageLabel->setText(tr("Not enough coins to give back that door's reward."));
+        break;
     case MoveResult::GameNotRunning:
     case MoveResult::Moved:
         break;
+    }
+}
+
+void GameView::refreshPath() {
+    if (session == nullptr || !pathButton->isChecked() ||
+        session->getStatus() != GameStatus::Running) {
+        board->setPath({});
+        return;
+    }
+    if (auto route = session->findPathToExit()) {
+        board->setPath(std::move(*route));
+    } else {
+        board->setPath({});
+        messageLabel->setText(tr("No route to the exit from here with the coins you have."));
     }
 }
 

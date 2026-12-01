@@ -8,6 +8,7 @@ add_executable(CoinPathDash
     main.cpp
     MainWindow.h        MainWindow.cpp
     MazeSelectView.h    MazeSelectView.cpp
+    MazeCard.h          MazeCard.cpp
     GameView.h          GameView.cpp
     MazeBoard.h         MazeBoard.cpp
 )

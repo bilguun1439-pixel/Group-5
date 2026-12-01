@@ -1,6 +1,7 @@
 #ifndef COINPATH_GAMESESSION_H
 #define COINPATH_GAMESESSION_H
 
+#include <optional>
 #include <vector>
 
 #include "GameTimer.h"
@@ -44,6 +45,11 @@ public:
     Position getPlayerPosition() const;
     int getCoins() const;
     int getRemainingSeconds() const;
+
+    // The shortest route the player can walk from where they stand to the
+    // exit, given the coins in hand and the doors already opened (FR6).
+    // Cells in order, excluding the current one; std::nullopt if there is none.
+    std::optional<std::vector<Position>> findPathToExit() const;
 
 private:
     // Ends the game if time is up. Returns true if the game is still running.

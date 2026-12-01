@@ -10,9 +10,12 @@ enum class GameStatus { NotStarted, Running, Won, TimedOut };
 
 // What happened to one move request.
 enum class MoveResult {
-    Moved,           // the player moved (and may have opened a door or won)
+    Moved,           // the player moved (and may have opened, backtracked
+                     // through, or won)
     Blocked,         // a wall or the edge of the maze is in the way
     NotEnoughCoins,  // a closed paid door costs more than the player has
+    CannotRepayReward, // backtracking through a reward door needs its reward
+                       // back, and the player has spent it
     GameNotRunning   // the game has not started or is already over
 };
 

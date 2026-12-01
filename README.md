@@ -17,10 +17,10 @@ weights, and the solver in Deliverable 3 will search it for the cheapest path to
 | FR1: Move the character with the arrow keys | Implemented |
 | FR2: A maze with doors; reach the exit | Implemented |
 | FR3: Start with a set number of coins, spent to open doors | Implemented |
-| FR4: Backtrack through an opened door to get the coins back | Planned for Deliverable 3 |
+| FR4: Backtrack through an opened door to get the coins back | Implemented |
 | FR5: Timer showing the time left | Implemented |
-| FR6: Show the solution path when time runs out | Planned for Deliverable 3 |
-| FR7: Reward doors give coins (and take them back on backtracking) | Partially implemented: reward doors give coins; the reversal comes with FR4 |
+| FR6: Show the solution path when time runs out | Partially implemented: the solver works and the **Show path to exit** button draws the route on demand; showing it automatically on timeout is still to do |
+| FR7: Reward doors give coins (and take them back on backtracking) | Implemented |
 | FR8: Choose from several mazes | Implemented |
 
 ## Dependencies
@@ -59,11 +59,19 @@ The tests then show up in the **Tests** pane. The test executable links only
 `core/`, which shows that the domain builds and runs without Qt.
 
 ## How to play
+- On the start screen, each maze is shown as a picture. Hover over one to enlarge
+  it, and click it to play.
 - Arrow keys move you one cell.
 - Walking into a closed door opens it if you can pay for it. Brown doors show their
   cost (`-3`) and yellow doors show their reward (`+3`). An opened door stays open
   and is free to walk through again.
-- Reach the green **EXIT** before the timer reaches zero.
+- Walking back through a door to the side you opened it from undoes it: a paid door
+  refunds its cost, a reward door takes its reward back, and the door closes again.
+  You cannot back out of a reward door once you have spent its coins.
+- Reach the black-and-white chequered finish tile before the timer reaches zero.
+- Stuck? Click **Show path to exit** to draw the shortest route you can still walk
+  from where you stand, given your coins and the doors you have opened. The route
+  follows you as you move; click **Hide path** to turn it off.
 
 ## Repository structure
 ```
@@ -78,6 +86,7 @@ report/         UML, design rationale, Form B, Form C (PDFs)
 | Module | Class | Responsibility |
 |---|---|---|
 | core | `GameSession` | One play-through. Applies the movement and coin rules, runs the timer and the game life cycle, and notifies observers. |
+| core | `MazeSolver` | Breadth-first search over game states (cell plus door states) for the shortest route to the exit that obeys the coin, door and refund rules. |
 | core | `Maze` | The layout: walls, doors, start, exit, and coin and time budget. Converts itself to a `Graph`. |
 | core | `Door` → `PaidDoor`, `RewardDoor` | What opening a door does to the wallet (polymorphic). |
 | core | `Wallet` | The coin balance; never goes negative. |
@@ -89,7 +98,8 @@ report/         UML, design rationale, Form B, Form C (PDFs)
 | core | `IMazeSource` → `FileMazeSource` | Where mazes come from (persistence boundary). |
 | core | `IClock` → `SystemClock` | Where time comes from (clock boundary). |
 | ui | `MainWindow` | Switches screens and owns the current `GameSession`. Receives `IMazeSource` and `IClock` from `main()`. |
-| ui | `MazeSelectView` | Maze list (FR8). |
+| ui | `MazeSelectView` | Start screen (FR8): a grid of maze cards with a picture of each layout. |
+| ui | `MazeCard` | One clickable maze card; grows when hovered or tabbed to. |
 | ui | `GameView`, `MazeBoard` | Play screen. Sends key presses to the session and redraws when notified. |
 
 ### Design patterns

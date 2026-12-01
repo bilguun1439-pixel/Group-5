@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <utility>
 
+#include "MazeSolver.h"
+
 GameSession::GameSession(Maze maze, const IClock& clock)
     : maze(std::move(maze)),
       player(this->maze.getStart(), this->maze.getStartingCoins()),
@@ -39,14 +41,31 @@ MoveResult GameSession::move(Direction direction) {
         return reject(MoveResult::Blocked);
     }
 
+    Wallet& wallet = player.getWallet();
+    const Position origin = player.getPosition();
+    const int coinsBefore = wallet.getBalance();
+
+    // Stepping off a door back onto the cell it was opened from undoes the
+    // door: the coins come back (or a reward goes back) and it closes (FR4).
+    Door* leaving = maze.doorAt(origin);
+    const bool backtracking = leaving != nullptr && leaving->isBacktrack(destination);
+    if (backtracking && !leaving->tryClose(wallet)) {
+        return reject(MoveResult::CannotRepayReward);
+    }
+
     if (Door* door = maze.doorAt(destination)) {
-        const int coinsBefore = player.getWallet().getBalance();
-        if (!door->tryPass(player.getWallet())) {
+        if (!door->tryPass(wallet, origin)) {
+            if (backtracking) {
+                // Re-open the door we just undid; the wallet holds exactly
+                // what it had before, so this always succeeds.
+                leaving->tryPass(wallet, destination);
+            }
             return reject(MoveResult::NotEnoughCoins);
         }
-        if (player.getWallet().getBalance() != coinsBefore) {
-            notifyCoinsChanged();
-        }
+    }
+
+    if (wallet.getBalance() != coinsBefore) {
+        notifyCoinsChanged();
     }
 
     player.moveTo(destination);
@@ -88,6 +107,10 @@ int GameSession::getCoins() const {
 
 int GameSession::getRemainingSeconds() const {
     return timer.getRemainingSeconds();
+}
+
+std::optional<std::vector<Position>> GameSession::findPathToExit() const {
+    return MazeSolver(maze).solve(player.getPosition(), getCoins());
 }
 
 bool GameSession::checkTimeout() {

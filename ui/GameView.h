@@ -43,6 +43,8 @@ private:
 
     void showCoins(int coins);
     void showTime(int remainingSeconds);
+    // Recomputes the highlighted route if it is switched on, else hides it.
+    void refreshPath();
 
     GameSession* session = nullptr;
     MazeBoard* board;
@@ -50,6 +52,7 @@ private:
     QLabel* coinsLabel;
     QLabel* timeLabel;
     QLabel* messageLabel;
+    QPushButton* pathButton;
     QPushButton* menuButton;
     QTimer tickTimer;
 };
