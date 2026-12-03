@@ -19,7 +19,7 @@ weights, and the solver in Deliverable 3 will search it for the cheapest path to
 | FR3: Start with a set number of coins, spent to open doors | Implemented |
 | FR4: Backtrack through an opened door to get the coins back | Implemented |
 | FR5: Timer showing the time left | Implemented |
-| FR6: Show the solution path when time runs out | Partially implemented: the solver works and the **Show path to exit** button draws the route on demand; showing it automatically on timeout is still to do |
+| FR6: Show the solution path when time runs out | Implemented |
 | FR7: Reward doors give coins (and take them back on backtracking) | Implemented |
 | FR8: Choose from several mazes | Implemented |
 
