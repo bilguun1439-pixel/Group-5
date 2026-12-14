@@ -19,6 +19,7 @@ add_library(coinpath_core STATIC
     Player.h            Player.cpp
     IGameObserver.h
     GameSession.h       GameSession.cpp
+    MazeSolver.h        MazeSolver.cpp
 )
 
 target_include_directories(coinpath_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

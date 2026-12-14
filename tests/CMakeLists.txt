@@ -20,6 +20,7 @@ add_executable(coinpath_tests
     MazeParserTest.cpp
     GameTimerTest.cpp
     GameSessionTest.cpp
+    MazeSolverTest.cpp
     FileMazeSourceTest.cpp
 )
 
